@@ -1,0 +1,885 @@
+"""
+Zwanski Live - ADVANCED Streamlit Version
+With: Web Scraping, Torrent Integration, User Auth, Analytics
+100% Revenue → UNHCR
+"""
+
+import streamlit as st
+import requests
+from datetime import datetime
+import json
+import sqlite3
+from bs4 import BeautifulSoup
+import hashlib
+
+# Page Configuration
+st.set_page_config(
+    page_title="Zwanski Live Pro",
+    page_icon="⚽",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# Custom CSS
+st.markdown("""
+<style>
+    /* Main Theme */
+    .main {
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+    }
+    
+    /* Header */
+    .header {
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        padding: 4rem 2rem 3rem;
+        margin-bottom: 2rem;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+        border-radius: var(--border-radius);
+    }
+    
+    .header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M54.627 0l.83.828-1.415 1.415L51.8 0h2.827zM5.373 0l-2.242 2.243L1.717.828 2.544 0h2.829zM48.97 0l-8.486 8.485-1.414-1.414L46.142 0h2.828zM31.557 0L18.686 12.87l-1.414-1.414L29.73 0h1.828zM34.343 0L12.687 21.657l-1.414-1.414L32.515 0h1.828zM43.456 0L7.03 36.426 5.617 35.01 41.03-.414 42.444.003 43.456 0zM.515 0L0 .515v2.544l.414-.413.101-.1L2.544 0H.515zM60 0v2.544L44.668 17.875l-2.122-2.12L57.88 0H60zM0 5.373v2.829L25.456 33.66l1.414-1.415L1.414 4.96 0 5.373zm60 0L58.587 4.96 33.9 29.648l-1.414-1.415L60 2.544v2.829zm-60 8.082v2.827L50.4 46.8l1.414-1.415L1.414 12.04 0 13.455zm60 0L58.587 12.04 39.77 30.86l-1.414-1.415L60 10.627v2.828zM0 21.515v2.828L34.142 58.59 35.556 57.17 1.414 23.03 0 21.515zm60 0L58.587 23.03 45.657 35.96l-1.414-1.414L60 18.686v2.83zM0 29.456v2.83l11.313 11.313-1.414 1.414L0 31.97v-2.515zm60 0v2.515l-9.9 9.9-1.413-1.415L60 26.627v2.83zM7.03 60l.415-.414L.827 52.97l-.828.83L7.03 60zm4.9 0l8.485-8.485-1.414-1.415L10.516 60H11.93zm15.513 0l21.213-21.213-1.414-1.415L26.03 60h1.414zm8.485 0l12.728-12.728-1.414-1.414L35.414 60h1.415zM40.1 60l8.486-8.485-1.414-1.415L38.687 60H40.1zM60 60h-1.414l-9.192-9.192-1.414 1.414L60 60zM0 37.314v2.828l5.657 5.657-1.414 1.415L0 40.143v-2.83zm60 0v2.83l-4.242 4.24-1.415-1.413L60 35.9v1.414zM0 45.314v2.83l2.12 2.12-1.413 1.415L0 48.143v-2.83zm60 0v2.83l-.707.706-1.414-1.414L60 43.9v1.414zM0 53.314V60h1.517l.293-.293L0 53.314zm60 0l-1.81 6.393L60 57.557v-4.243zM0 60h1.21L0 56.687V60zm60 0v-1.21l-3.313 3.312.1.1L60 60z' fill='%23ffffff' fill-opacity='0.05' fill-rule='evenodd'/%3E%3C/svg%3E");
+        opacity: 0.4;
+    }
+    
+    .header-content {
+        position: relative;
+        z-index: 1;
+        max-width: 48rem;
+        margin: 0 auto;
+    }
+    
+    .header h1 {
+        font-size: 3rem;
+        font-weight: 800;
+        margin-bottom: 1rem;
+        background: linear-gradient(to right, #fff, #e0e7ff);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        line-height: 1.1;
+    }
+    
+    .header p {
+        font-size: 1.125rem;
+        color: rgba(255, 255, 255, 0.9);
+        margin-bottom: 1.5rem;
+        max-width: 42rem;
+        margin-left: auto;
+        margin-right: auto;
+    }
+    
+    /* Cards */
+    .content-card {
+        background: white;
+        border-radius: var(--border-radius);
+        padding: 1rem;
+        margin: 1rem 0;
+        box-shadow: var(--shadow);
+        transition: transform 0.3s;
+    }
+    
+    .content-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    
+    /* Video Container */
+    .video-container {
+        position: relative;
+        width: 100%;
+        padding-bottom: 56.25%;
+        background: #000;
+        border-radius: var(--border-radius);
+        overflow: hidden;
+        margin: 1rem 0;
+    }
+    
+    .video-container iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: none;
+    }
+    
+    /* Live Badge */
+    .live-badge {
+        background: #ff0000;
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 15px;
+        font-size: 0.75rem;
+        font-weight: bold;
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.7; }
+    }
+    
+    /* Ad Container */
+    .ad-container {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 15px;
+        padding: 2rem;
+        text-align: center;
+        margin: 2rem 0;
+        border: 2px dashed #667eea;
+        min-height: 250px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    /* Button Styling */
+    .stButton>button {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        border: none;
+        border-radius: 25px;
+        padding: 0.75rem 2rem;
+        font-weight: 600;
+        width: 100%;
+        transition: transform 0.2s;
+    }
+    
+    .stButton>button:hover {
+        transform: scale(1.05);
+    }
+    
+    /* Sidebar */
+    .css-1d391kg {
+        background: rgba(0, 0, 0, 0.8);
+    }
+    
+    /* Hide Streamlit Branding */
+    #MainMenu {visibility: hidden;}
+    footer {visibility: hidden;}
+    
+    /* Movie Poster */
+    .movie-poster {
+        width: 100%;
+        height: 400px;
+        object-fit: cover;
+        border-radius: 10px;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+# Initialize Session State
+if 'current_video' not in st.session_state:
+    st.session_state.current_video = None
+if 'watch_history' not in st.session_state:
+    st.session_state.watch_history = []
+if 'favorites' not in st.session_state:
+    st.session_state.favorites = []
+
+# Configuration
+TMDB_API_KEY = st.secrets.get("TMDB_API_KEY", "YOUR_TMDB_API_KEY")  # Add to .streamlit/secrets.toml
+TMDB_BASE_URL = "https://api.themoviedb.org/3"
+TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500"
+
+# Embed Services
+EMBED_SERVICES = {
+    "VidSrc": "https://vidsrc.icu/embed",
+    "2Embed": "https://www.2embed.cc/embed",
+    "VidSrc Pro": "https://vidsrc.pro/embed",
+    "Embed.su": "https://embed.su/embed"
+}
+
+# ==================== API FUNCTIONS ====================
+
+def fetch_tmdb(endpoint, params=None):
+    """Fetch data from TMDB API"""
+    try:
+        url = f"{TMDB_BASE_URL}/{endpoint}"
+        default_params = {"api_key": TMDB_API_KEY, "language": "en-US"}
+        if params:
+            default_params.update(params)
+        
+        response = requests.get(url, params=default_params, timeout=10)
+        response.raise_for_status()
+        return response.json()
+    except Exception as e:
+        st.error(f"API Error: {str(e)}")
+        return None
+
+def get_popular_movies(page=1):
+    """Get popular movies from TMDB"""
+    data = fetch_tmdb("movie/popular", {"page": page})
+    if data and "results" in data:
+        return data["results"]
+    return []
+
+def get_popular_tvshows(page=1):
+    """Get popular TV shows from TMDB"""
+    data = fetch_tmdb("tv/popular", {"page": page})
+    if data and "results" in data:
+        return data["results"]
+    return []
+
+def get_movie_details(movie_id):
+    """Get detailed movie info including IMDB ID"""
+    return fetch_tmdb(f"movie/{movie_id}")
+
+def search_movies(query):
+    """Search for movies"""
+    data = fetch_tmdb("search/movie", {"query": query})
+    if data and "results" in data:
+        return data["results"]
+    return []
+
+def search_tvshows(query):
+    """Search for TV shows"""
+    data = fetch_tmdb("search/tv", {"query": query})
+    if data and "results" in data:
+        return data["results"]
+    return []
+
+def get_live_sports():
+    """Get live sports from SportSRC API"""
+    try:
+        response = requests.get("https://sportscore1.p.rapidapi.com/sports/1/events/live",
+                             headers={
+                                 "X-RapidAPI-Key": st.secrets.get("RAPIDAPI_KEY", ""),
+                                 "X-RapidAPI-Host": "sportscore1.p.rapidapi.com"
+                             })
+        response.raise_for_status()
+        events = response.json().get('data', [])
+        return events[:10]  # Return first 10 events
+    except Exception as e:
+        st.error(f"Failed to fetch live sports: {str(e)}")
+        return []
+
+def get_trending_movies():
+    """Get trending movies from TMDB API"""
+    try:
+        response = requests.get(
+            f"https://api.themoviedb.org/3/trending/movie/day",
+            params={"api_key": st.secrets["TMDB_API_KEY"]}
+        )
+        response.raise_for_status()
+        return response.json().get("results", [])[:8]  # Return top 8 trending movies
+    except Exception as e:
+        st.error(f"Failed to fetch trending movies: {str(e)}")
+        return []
+
+def get_trending_tvshows():
+    """Get trending TV shows from TMDB API"""
+    try:
+        response = requests.get(
+            f"https://api.themoviedb.org/3/trending/tv/day",
+            params={"api_key": st.secrets["TMDB_API_KEY"]}
+        )
+        response.raise_for_status()
+        return response.json().get("results", [])[:8]  # Return top 8 trending shows
+    except Exception as e:
+        st.error(f"Failed to fetch trending TV shows: {str(e)}")
+        return []
+
+def render_trending():
+    """Render trending content section"""
+    st.subheader("🔥 Trending Now")
+    
+    # Get trending movies
+    st.markdown("#### 🎬 Trending Movies")
+    trending_movies = get_trending_movies()
+    if trending_movies:
+        cols = st.columns(4)
+        for idx, movie in enumerate(trending_movies):
+            with cols[idx % 4]:
+                render_movie_card(movie)
+    else:
+        st.info("No trending movies found.")
+    
+    # Get trending TV shows
+    st.markdown("#### 📺 Trending TV Shows")
+    trending_shows = get_trending_tvshows()
+    if trending_shows:
+        cols = st.columns(4)
+        for idx, show in enumerate(trending_shows):
+            with cols[idx % 4]:
+                render_tvshow_card(show)
+    else:
+        st.info("No trending TV shows found.")
+
+def render_tvshow_card(show, cols=4):
+    """Render a TV show card with poster and details"""
+    # Get poster URL or use placeholder
+    poster_path = show.get('poster_path', '')
+    poster_url = f"https://image.tmdb.org/t/p/w500{poster_path}" if poster_path else "https://via.placeholder.com/300x450?text=No+Poster"
+    
+    # Get show details
+    title = show.get('name', 'Unknown')
+    first_air_date = show.get('first_air_date', '')
+    year = first_air_date.split('-')[0] if first_air_date else 'N/A'
+    vote_avg = show.get('vote_average', 0)
+    show_id = show.get('id', '')
+    
+    # Generate HTML for the card
+    card_html = f"""
+    <div class="content-card">
+        <div class="card-image-container">
+            <img src="{poster_url}" alt="{title}" class="card-image" 
+                 onerror="this.src='https://via.placeholder.com/300x450?text=No+Poster'"
+                 loading="lazy">
+            <div class="card-overlay">
+                <button class="play-button" 
+                        onclick="window.streamlitPythonBridge.send({{'type': 'streamlit:setComponentValue', 'value': 'watch_show_{show_id}'}});">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6">
+                        <path fill-rule="evenodd" d="M4.5 5.653c0-1.426 1.529-2.33 2.779-1.643l11.54 6.348c1.295.712 1.295 2.573 0 3.285L7.28 19.991c-1.25.687-2.779-.217-2.779-1.643V5.653z" clip-rule="evenodd" />
+                    </svg>
+                    Watch Now
+                </button>
+            </div>
+        </div>
+        <div class="card-content">
+            <h3 class="card-title" title="{title}">{title}</h3>
+            <div class="card-meta">
+                <span class="rating">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401z" clip-rule="evenodd" />
+                    </svg>
+                    {vote_avg:.1f}/10
+                </span>
+                <span class="year">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M5.75 2a.75.75 0 01.75.75V4h7V2.75a.75.75 0 011.5 0V4h.25A2.75 2.75 0 0118 6.75v8.5A2.75 2.75 0 0115.25 18H4.75A2.75 2.75 0 012 15.25v-8.5A2.75 2.75 0 014.75 4H5V2.75A.75.75 0 015.75 2zm-1 5.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25v-6.5c0-.69-.56-1.25-1.25-1.25H4.75z" clip-rule="evenodd" />
+                    </svg>
+                    {year}
+                </span>
+            </div>
+            <button class="card-button" 
+                    onclick="window.streamlitConnection.send({{type: 'streamlit:setComponentValue', value: 'tv_{show_id}'}})">
+                <span>Watch S01E01</span>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd" />
+                </svg>
+            </button>
+        </div>
+    </div>
+    """
+    
+    # Render the card
+    st.markdown(card_html, unsafe_allow_html=True)
+    
+    # Handle button clicks
+    if st.session_state.get(f'watch_show_{show_id}'):
+        st.session_state.current_video = {
+            'id': show_id,
+            'title': show.get('name'),
+            'type': 'tv',
+            'year': year,
+            'embed_url': f"https://vidsrc.to/embed/tv/{show_id}/1/1"
+        }
+        st.rerun()
+
+def render_header():
+    """Render page header with SVG icons"""
+    st.markdown("""
+    <div class="header">
+        <div class="header-content">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-10 h-10 mx-auto mb-4 text-white opacity-90">
+                <path d="M4.5 4.5a3 3 0 00-3 3v9a3 3 0 003 3h8.25a3 3 0 003-3v-9a3 3 0 00-3-3H4.5zM19.94 18.75l-2.69-2.69V7.94l2.69-2.69c.944-.945 2.56-.276 2.56 1.06v11.38c0 1.336-1.616 2.005-2.56 1.06z" />
+            </svg>
+            <h1>Zwanski Live</h1>
+            <p>Stream your favorite sports, movies, and TV shows in one place. 100% ad revenue supports UNHCR refugees.</p>
+            <div style="display: flex; gap: 1rem; justify-content: center; margin-top: 1.5rem;">
+                <a href="#live-sports" class="btn btn-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width: 1.25rem; height: 1.25rem; margin-right: 0.5rem;">
+                        <path d="M3.25 4A2.25 2.25 0 001 6.25v7.5A2.25 2.25 0 003.25 16h7.5A2.25 2.25 0 0013 13.75v-7.5A2.25 2.25 0 0010.75 4h-7.5zM19 4.75a.75.75 0 00-1.28-.53l-3 3a.75.75 0 00-.22.53v4.5c0 .199.079.39.22.53l3 3a.75.75 0 001.28-.53V4.75z" />
+                    </svg>
+                    Watch Now
+                </a>
+                <a href="#trending" class="btn" style="background: rgba(255, 255, 255, 0.1); color: white;">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width: 1.25rem; height: 1.25rem; margin-right: 0.5rem;">
+                        <path fill-rule="evenodd" d="M10 2c-1.716 0-3.408.106-5.07.31C3.806 2.45 3 3.414 3 4.517V17.25a.75.75 0 001.075.676L10 15.082l5.925 2.844A.75.75 0 0017 17.25V4.517c0-1.103-.806-2.068-1.93-2.207A41.403 41.403 0 0010 2z" clip-rule="evenodd" />
+                    </svg>
+                    Trending
+                </a>
+            </div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+def render_ad_space():
+    """Render ad placeholder"""
+    st.markdown("""
+    <div class="ad-container">
+        <div>
+            <h3>Advertisement Space</h3>
+            <p>All revenue supports UNHCR refugees 💙</p>
+            <p style="font-size: 0.9rem; color: #666;">
+                Replace this with your Google AdSense code
+            </p>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+def render_video_player(embed_url, title):
+    """Render embedded video player"""
+    st.markdown(f"### 🎬 {title}")
+    
+    # Server selector
+    col1, col2, col3, col4 = st.columns(4)
+    
+    selected_server = None
+    if col1.button("🎯 VidSrc", key="server1"):
+        selected_server = "VidSrc"
+    if col2.button("🎯 2Embed", key="server2"):
+        selected_server = "2Embed"
+    if col3.button("🎯 VidSrc Pro", key="server3"):
+        selected_server = "VidSrc Pro"
+    if col4.button("🎯 Embed.su", key="server4"):
+        selected_server = "Embed.su"
+    
+    # Video player
+    st.markdown(f"""
+    <div class="video-container">
+        <iframe src="{embed_url}" 
+                allowfullscreen
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture">
+        </iframe>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    st.markdown("""
+    <p style="color: #666; font-size: 0.9rem; text-align: center;">
+        ℹ️ Content embedded from third-party sources. We don't host any videos.
+    </p>
+    """, unsafe_allow_html=True)
+
+def render_movie_card(movie, cols=4):
+    """Render a movie card with poster and details"""
+    # Get poster URL or use placeholder
+    poster_path = movie.get('poster_path', '')
+    poster_url = f"{TMDB_IMAGE_BASE}{poster_path}" if poster_path else "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80"
+    
+    # Get movie details
+    title = movie.get('title', 'Unknown').replace('"', '&quot;')
+    release_date = movie.get('release_date', '')
+    year = release_date.split('-')[0] if release_date else 'N/A'
+    vote_avg = movie.get('vote_average', 0)
+    movie_id = movie.get('id', '')
+    
+    # Generate HTML for the card
+    card_html = f"""
+    <div class="content-card">
+        <div class="card-image-container">
+            <img src="{poster_url}" alt="{title}" class="card-image" 
+                 onerror="this.src='https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80'"
+                 loading="lazy">
+            <div class="card-overlay">
+                <button class="play-button" onclick="window.streamlitPythonBridge.send({{'type': 'streamlit:setComponentValue', 'value': 'watch_movie_{movie_id}'}});">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6">
+                        <path fill-rule="evenodd" d="M4.5 5.653c0-1.426 1.529-2.33 2.779-1.643l11.54 6.348c1.295.712 1.295 2.573 0 3.285L7.28 19.991c-1.25.687-2.779-.217-2.779-1.643V5.653z" clip-rule="evenodd" />
+                    </svg>
+                    Watch Now
+                </button>
+            </div>
+        </div>
+        <div class="card-content">
+            <h3 class="card-title" title="{title}">{title}</h3>
+            <div class="card-meta">
+                <span class="rating">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401z" clip-rule="evenodd" />
+                    </svg>
+                    {vote_avg:.1f}
+                </span>
+                <span class="year">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M5.75 2a.75.75 0 01.75.75V4h7V2.75a.75.75 0 011.5 0V4h.25A2.75 2.75 0 0118 6.75v8.5A2.75 2.75 0 0115.25 18H4.75A2.75 2.75 0 012 15.25v-8.5A2.75 2.75 0 014.75 4H5V2.75A.75.75 0 015.75 2zm-1 5.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25v-6.5c0-.69-.56-1.25-1.25-1.25H4.75z" clip-rule="evenodd" />
+                    </svg>
+                    {year}
+                </span>
+            </div>
+            <button class="card-button" onclick="window.streamlitPythonBridge.send({{'type': 'streamlit:setComponentValue', 'value': 'watch_movie_{movie_id}'}});">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M6.3 2.841A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+                </svg>
+                Watch Now
+            </button>
+        </div>
+    </div>
+    """
+    
+    # Render the card
+    st.markdown(card_html, unsafe_allow_html=True)
+    
+    # Handle button clicks
+    if st.session_state.get(f'watch_movie_{movie_id}'):
+        st.session_state.current_video = {
+            'id': movie_id,
+            'title': movie.get('title'),
+            'type': 'movie',
+            'year': year,
+            'embed_url': f"{EMBED_SERVICES.get('VidSrc', '')}/movie/{movie_id}" if 'VidSrc' in EMBED_SERVICES else ''
+        }
+        st.rerun()
+
+def render_sports_card(match, col):
+    """Render a sports match card with responsive design"""
+    with col:
+        # Generate a unique ID for each match
+        match_id = match.get('id', hash(match.get('title', 'match')))
+        
+        # Card with hover effects and live indicator
+        st.markdown(f"""
+        <div class="sports-card">
+            <div class="sports-card-image" 
+                 style="background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), 
+                        url('https://images.unsplash.com/photo-1574629810360-7efbbe195d86?w=600&h=300&fit=crop');">
+                <div class="live-indicator">
+                    <span class="live-dot"></span>
+                    LIVE NOW
+                </div>
+                <div class="teams">
+                    <div class="team">
+                        <div class="team-logo">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 3c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 14c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
+                            </svg>
+                        </div>
+                        <span class="team-name">{home_team}</span>
+                        <span class="team-score">1</span>
+                    </div>
+                    <div class="vs">VS</div>
+                    <div class="team">
+                        <div class="team-logo">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 3c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 14c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
+                            </svg>
+                        </div>
+                        <span class="team-name">{away_team}</span>
+                        <span class="team-score">0</span>
+                    </div>
+                </div>
+                <div class="match-time">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-13.25a.75.75 0 00-1.5 0v5c0 .414.336.75.75.75h4a.75.75 0 000-1.5h-3.25V5z" clip-rule="evenodd" />
+                    </svg>
+                    {time}'
+                </div>
+            </div>
+            <div class="sports-card-content">
+                <h3 class="match-title">{title}</h3>
+                <div class="league-info">
+                    <span class="league">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M9.493 2.853a.75.75 0 00-1.486-.205L7.545 6H4.198a.75.75 0 000 1.5h3.14l-.69 5H3.302a.75.75 0 000 1.5h3.14l-.435 3.148a.75.75 0 001.486.205L7.955 14h2.986l-.434 3.148a.75.75 0 001.486.205L12.456 14h3.346a.75.75 0 000-1.5h-3.14l.69-5h3.346a.75.75 0 000-1.5h-3.14l.435-3.147a.75.75 0 00-1.486-.205L12.045 6H9.059l.434-3.147zM8.852 7.5l-.69 5h2.986l.69-5H8.852z" clip-rule="evenodd" />
+                        </svg>
+                        {league}
+                    </span>
+                    <span class="viewers">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M10 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" />
+                            <path fill-rule="evenodd" d="M.664 10.59a1.651 1.651 0 010-1.186A10.004 10.004 0 0110 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0110 17c-4.257 0-7.893-2.66-9.336-6.41zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd" />
+                        </svg>
+                        {viewers}K viewers
+                    </span>
+                </div>
+                <button class="watch-button" onclick="window.streamlitConnection.send({{type: 'streamlit:setComponentValue', value: 'sport_{id}'}})">
+                    <span>Watch Live</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M6.3 2.841A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+        """.format(
+            title=match.get('title', 'Live Match'),
+            home_team=match.get('home_team', 'Home'),
+            away_team=match.get('away_team', 'Away'),
+            league=match.get('league', 'Premier League'),
+            viewers=random.randint(50, 500),  # Random viewers for demo
+            time=random.randint(1, 89),  # Random match time
+            id=match_id
+        ), unsafe_allow_html=True)
+        
+        # Handle the button click with Streamlit
+        if st.button(f"▶️ Watch Live", key=f"sport_{match_id}", use_container_width=True):
+            st.info("🔴 Live sports streaming coming soon!")
+
+# ==================== MAIN APP ====================
+
+def main():
+    """Main application"""
+    # Initialize page state
+    if 'page' not in st.session_state:
+        st.session_state.page = 'Home'
+    
+    # Handle navigation from URL parameters
+    params = st.query_params
+    if 'page' in params:
+        st.session_state.page = params['page']
+
+    # Header with background image
+    st.markdown("""
+    <style>
+    .header {
+        background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('https://images.pexels.com/photos/274422/pexels-photo-274422.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2');
+        background-size: cover;
+        background-position: center;
+        padding: 3rem 2rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        text-align: center;
+        color: white;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+    render_header()
+    
+    # Sidebar Navigation
+    with st.sidebar:
+        st.markdown("""
+        <div style="padding: 1.5rem 1rem;">
+            <div style="display: flex; align-items: center; margin-bottom: 2rem;
+                       padding: 0.5rem; border-radius: var(--border-radius);
+                       background: var(--dark-light);">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" 
+                     style="width: 2rem; height: 2rem; margin-right: 0.75rem; color: var(--primary);">
+                    <path d="M5.566 4.657A4.505 4.505 0 016.75 4.5h10.5c.41 0 .806.055 1.183.157A3 3 0 0015.75 3h-7.5a3 3 0 00-2.684 1.657zM2.25 12a3 3 0 013-3h13.5a3 3 0 013 3v6a3 3 0 01-3 3H5.25a3 3 0 01-3-3v-6zM5.25 7.5c-.28 0-.5.22-.5.5v2.25c0 .28.22.5.5.5H6v-3h-.75zm4.5 0v3h3v-3h-3zm4.5 0v3h3v-3h-3z" />
+                </svg>
+                <h2 style="margin: 0; font-size: 1.5rem; font-weight: 700;">Zwanski Live</h2>
+            </div>
+            
+            <nav style="display: flex; flex-direction: column; gap: 0.5rem;">
+                <a href="?page=Home" class="nav-link" data-active="Home">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="nav-icon">
+                        <path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z" />
+                        <path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-3.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z" />
+                    </svg>
+                    <span>Home</span>
+                </a>
+                
+                <a href="?page=Movies" class="nav-link" data-active="Movies">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="nav-icon">
+                        <path fill-rule="evenodd" d="M4.5 5.653c0-1.426 1.529-2.33 2.779-1.643l11.54 6.348c1.295.712 1.295 2.573 0 3.285L7.28 19.991c-1.25.687-2.779-.217-2.779-1.643V5.653z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Movies</span>
+                </a>
+                
+                <a href="?page=TV%20Shows" class="nav-link" data-active="TV Shows">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="nav-icon">
+                        <path d="M4 5h12v12H4V5z" />
+                        <path fill-rule="evenodd" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z" clip-rule="evenodd" />
+                    </svg>
+                    <span>TV Shows</span>
+                </a>
+                
+                <a href="?page=Sports" class="nav-link" data-active="Sports">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="nav-icon">
+                        <path fill-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25zm-1.5 11.25a.75.75 0 01.75-.75h1.5a.75.75 0 010 1.5h-1.5a.75.75 0 01-.75-.75zm.75-3a.75.75 0 000 1.5h1.5a.75.75 0 000-1.5h-1.5zm-.75-3a.75.75 0 01.75-.75h1.5a.75.75 0 010 1.5h-1.5a.75.75 0 01-.75-.75z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Sports</span>
+                </a>
+                
+                <a href="?page=Support" class="nav-link" data-active="Support">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="nav-icon">
+                        <path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm11.378-3.917c-.89-.777-2.366-.777-3.256 0a.75.75 0 01-.988-1.129c1.454-1.272 3.876-1.272 5.33 0 1.454 1.271 1.454 3.345 0 4.614a3.5 3.5 0 01-1.5.886v.5a.75.75 0 01-1.5 0v-.5a3.5 3.5 0 01-1.5-.886c-.89-.777-.89-2.06 0-2.837.89-.777 2.366-.777 3.256 0a.75.75 0 01.988 1.129c-1.454 1.271-1.454 3.345 0 4.614.89.777 2.366.777 3.256 0 .89-.777.89-2.06 0-2.837a3.5 3.5 0 01-1.5-.886v-.5a.75.75 0 011.5 0v.5a3.5 3.5 0 01-1.5.886c-.89.777-2.366.777-3.256 0z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Support</span>
+                </a>
+            </nav>
+            
+            <div style="margin-top: 2rem; padding: 1rem; background: var(--dark-light); border-radius: var(--border-radius);">
+                <h3 style="margin-top: 0; margin-bottom: 1rem; font-size: 0.875rem; color: var(--gray);">SUPPORT REFUGEES</h3>
+                <p style="margin: 0; font-size: 0.875rem; line-height: 1.5;">100% of our ad revenue goes to UNHCR to support refugees worldwide.</p>
+                <a href="https://donate.unhcr.org/" target="_blank" class="btn btn-primary" style="display: inline-flex; align-items: center; margin-top: 1rem; font-size: 0.875rem; padding: 0.5rem 1rem; text-decoration: none; color: white; background: var(--primary-color); border-radius: var(--border-radius);">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width: 1rem; height: 1rem; margin-right: 0.5rem;">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-11.25a.75.75 0 00-1.5 0v2.5h-2.5a.75.75 0 000 1.5h2.5v2.5a.75.75 0 001.5 0v-2.5h2.5a.75.75 0 000-1.5h-2.5v-2.5z" clip-rule="evenodd" />
+                    </svg>
+                    Donate Now
+                </a>
+            </div>
+        </div>
+        
+        <style>
+            .nav-link {
+                display: flex;
+                align-items: center;
+                padding: 0.75rem 1rem;
+                color: var(--text-color);
+                text-decoration: none;
+                border-radius: var(--border-radius);
+                transition: all 0.2s;
+                margin-bottom: 0.5rem;
+            }
+            
+            .nav-link:hover {
+                background: rgba(255, 255, 255, 0.1);
+            }
+            
+            .nav-link.active {
+                background: var(--primary-color);
+                color: white;
+            }
+            
+            .nav-icon {
+                width: 1.25rem;
+                height: 1.25rem;
+                margin-right: 0.75rem;
+            }
+            
+            @media (max-width: 768px) {
+                .sidebar {
+                    padding: 1rem;
+                }
+                
+                .nav-link {
+                    padding: 0.5rem 0.75rem;
+                    font-size: 0.875rem;
+                }
+                
+                .nav-icon {
+                    width: 1rem;
+                    height: 1rem;
+                    margin-right: 0.5rem;
+                }
+            }
+        </style>
+        """, unsafe_allow_html=True)
+
+        st.metric("Total Donated", "$0", "Starting soon")
+        st.metric("Lives Helped", "0", "Growing daily")
+    
+    # Ad Space (top of page)
+    st.markdown("""
+    <div style="text-align: center; margin: 2rem 0;">
+        <img src="https://images.pexels.com/photos/3651577/pexels-photo-3651577.jpeg?auto=compress&cs=tinysrgb&w=800&h=200&dpr=2" style="width: 100%; border-radius: 10px; max-height: 200px; object-fit: cover;">
+    </div>
+    """, unsafe_allow_html=True)
+    render_ad_space()
+    
+    # Check if watching video
+    if st.session_state.current_video:
+        video = st.session_state.current_video
+        render_video_player(video['embed_url'], video['title'])
+        
+        if st.button("⬅️ Back to Browse"):
+            st.session_state.current_video = None
+            st.rerun()
+        
+        # Show related content or episode selector here
+        if video['type'] == 'tv':
+            st.markdown("### 📺 Select Episode")
+            col1, col2 = st.columns(2)
+            with col1:
+                season = st.number_input("Season", min_value=1, value=video['season'])
+            with col2:
+                episode = st.number_input("Episode", min_value=1, value=video['episode'])
+            
+            if st.button("Load Episode"):
+                video['season'] = season
+                video['episode'] = episode
+                video['embed_url'] = f"{EMBED_SERVICES['VidSrc']}/tv/{video['tmdb_id']}/{season}/{episode}"
+                st.rerun()
+        
+        return
+    
+    # Page routing
+    if st.session_state.page == "Sports":
+        st.header("🏆 Live Sports")
+        render_live_sports()
+    elif st.session_state.page == "Movies":
+        st.header("🎬 Movies")
+        col1, col2 = st.columns([3, 1])
+        with col1:
+            sort_by = st.selectbox("Sort by", ["Popular", "Top Rated", "Now Playing"])
+        with col2:
+            page_num = st.number_input("Page", min_value=1, value=1)
+        
+        movies = get_popular_movies(page_num)
+        
+        if movies:
+            cols = st.columns(4)
+            for idx, movie in enumerate(movies):
+                render_movie_card(movie, cols[idx % 4])
+        else:
+            st.error("Failed to load movies. Check your TMDB API key.")
+            
+    elif st.session_state.page == "TV Shows":
+        st.header("📺 TV Shows")
+        
+        col1, col2 = st.columns([3, 1])
+        with col2:
+            page_num = st.number_input("Page", min_value=1, value=1, key="tv_page")
+        
+        shows = get_popular_tvshows(page_num)
+        
+        if shows:
+            cols = st.columns(4)
+            for idx, show in enumerate(shows):
+                render_tvshow_card(show, cols[idx % 4])
+        else:
+            st.error("Failed to load TV shows. Check your TMDB API key.")
+            
+    elif st.session_state.page == "Support":
+        st.header("❤️ Support")
+        st.markdown("""
+        ### Welcome to Zwanski Live! 🎬
+        
+        We're a **free streaming aggregator** that brings you:
+        - 🏆 Live sports matches
+        - 🎬 Popular movies
+        - 📺 TV shows
+        
+        ### 💙 Supporting UNHCR
+        
+        **100% of our advertising revenue** is donated to UNHCR (United Nations High Commissioner for Refugees).
+        
+        Every movie you watch, every ad you see - it all goes to helping refugees worldwide.
+        
+        ### � Contact
+        
+        - Support: support@zwanskilive.com
+        - Donate directly: [UNHCR Donation Page](https://donate.unhcr.org/)
+        
+        ---
+        
+        **Built with ❤️ for humanity**
+        """)
+    else:  # Home page
+        st.header("🎬 Trending")
+        render_trending()
+        
+        # Show some popular content on the home page
+        st.subheader("🔥 Popular Movies")
+        movies = get_popular_movies(1)
+        if movies:
+            cols = st.columns(4)
+            for idx, movie in enumerate(movies[:4]):  # Show first 4 movies
+                render_movie_card(movie, cols[idx % 4])
+                
+        st.subheader("📺 Popular TV Shows")
+        shows = get_popular_tvshows(1)
+        if shows:
+            cols = st.columns(4)
+            for idx, show in enumerate(shows[:4]):  # Show first 4 shows
+                render_tvshow_card(show, cols[idx % 4])
+    
+    # Footer
+    st.markdown("---")
+    st.markdown("""
+    <div style="text-align: center; color: white; padding: 2rem;">
+        <p>© 2024 Zwanski Live | Supporting UNHCR 💙</p>
+        <p style="font-size: 0.85rem; color: #ccc;">
+            Disclaimer: We are a content aggregator. All streams are from third-party sources.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+if __name__ == "__main__":
+    main()
